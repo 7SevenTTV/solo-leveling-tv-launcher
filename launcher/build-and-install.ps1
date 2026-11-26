@@ -1,4 +1,4 @@
-# Windows version of build-and-install.sh: build the launcher APK and install it on the TV as the
+# Build the launcher APK and install it on the TV as the
 # default home screen. Uses Android Studio's bundled JDK and the default SDK location unless
 # JAVA_HOME / ANDROID_HOME are set.
 #
@@ -23,7 +23,7 @@ $env:TV_HOST = $TvHost
 Set-Location $PSScriptRoot
 
 $py = '..\tools\venv\Scripts\python.exe'
-# No venv yet: say how to make one, as build-and-install.sh does, instead of building first and then failing
+# No venv yet: say how to make one instead of building first and then failing
 # on "python.exe is not recognized" (#1142, #3187).
 if (-not (Test-Path $py)) { throw 'run: py -3 -m venv tools\venv; tools\venv\Scripts\pip install -r tools\requirements.txt (from the repo root). Nothing was built or sent to the TV.' }
 # Below minSdk, pm install refuses the APK with INSTALL_FAILED_OLDER_SDK, and only after Gradle has built it
@@ -37,7 +37,7 @@ if ($minSdk -and $tvSdk -and [int]$tvSdk -lt $minSdk) {
     throw "this TV runs SDK $tvSdk and the launcher is built with minSdk $minSdk (app\build.gradle), so pm install would answer INSTALL_FAILED_OLDER_SDK. Nothing was built, pushed or disabled. The debloat half of the repo still applies to that set; the launcher half would need your own build with a lower minSdk (docs/TROUBLESHOOTING.md)."
 }
 
-# SKIP_BUILD=1 installs the APK already built (tools\docker-build.ps1 builds it in Docker, with no JDK here).
+# SKIP_BUILD=1 installs an APK that was built earlier inside launcher\app\build\outputs\apk\release\.
 if ($env:SKIP_BUILD -ne '1') {
     if (-not $env:JAVA_HOME -or -not (Test-Path "$env:JAVA_HOME\bin\java.exe")) {
         $jbr = Get-ChildItem 'C:\Program Files\Android' -Directory -ErrorAction SilentlyContinue |
@@ -53,14 +53,14 @@ if ($env:SKIP_BUILD -ne '1') {
     .\gradlew.bat assembleRelease -q --console=plain
     if ($LASTEXITCODE -ne 0) { throw 'Gradle build failed' }
 } elseif (-not (Test-Path 'app\build\outputs\apk\release\app-release.apk')) {
-    throw 'SKIP_BUILD=1 but there is no app\build\outputs\apk\release\app-release.apk; build it first (tools\docker-build.ps1)'
+    throw 'SKIP_BUILD=1 but there is no app\build\outputs\apk\release\app-release.apk; build it first with .\gradlew.bat assembleRelease from the launcher folder.'
 }
 
 # Which app owns Home differs by build; ask the TV, but only accept a launcher we recognise (the answer
 # can also be Android's chooser "android", the setup wizard, or another third-party launcher).
 # ColorOS TV's com.heytap.tv.launcher stays out of the list below: recognising it would disable
 # the stock home, and the default applicationId is refused as Home on that firmware.
-# docs/devices/oppo-k9-55-oppocnm632.md.
+# Keep vendor-specific launchers out of the stock list unless explicitly verified.
 $knownStock = @('com.google.android.tvlauncher', 'com.google.android.apps.tv.launcherx', 'com.google.android.leanbacklauncher', 'com.mitv.tvhome', 'com.droidlogic.mboxlauncher')
 # A -StockLauncher none passed in keeps the stock launcher as Home on purpose (stock_home_redirect), so the Home
 # check after the install accepts it (#4070). The none picked below when Home is already ours does not.
@@ -80,7 +80,7 @@ if (-not $StockLauncher) {
         if ($found.Count -eq 1) { $StockLauncher = $found[0]; Write-Host "Home is Android's chooser; the stock launcher among the candidates is $StockLauncher." }
         else {
             # Name the TV's actual HOME claimants so the message lists the packages that could be passed
-            # as -StockLauncher, matching build-and-install.sh (#3471).
+            # as -StockLauncher, matching the explicit package parameter.
             $candidates = (($claimants -split "`n") | ForEach-Object { if ($_ -match '([A-Za-z0-9_.]+)/') { $Matches[1] } } | Sort-Object -Unique) -join ' '
             throw "Home is Android's launcher chooser and $($found.Count) known stock launchers claim Home: pick a default on the TV first, or run again with -StockLauncher <package to disable> or -StockLauncher none.`nHOME candidates on this TV: $candidates"
         }
@@ -108,12 +108,12 @@ if ("$out" -match 'INSTALL_FAILED_OLDER_SDK') {
     throw "pm install refused the APK as too new for this set (INSTALL_FAILED_OLDER_SDK): the TV runs an older SDK than the launcher's minSdk $(if ($minSdk) { $minSdk } else { 'in app\build.gradle' }). The stock launcher was left untouched; see docs/TROUBLESHOOTING.md."
 }
 if ($LASTEXITCODE -ne 0 -or "$out" -notmatch 'Success') { throw 'pm install failed; the stock launcher was left untouched' }
-# Stop the instance Android restarted mid-update, which can come up non-occluding (see build-and-install.sh,
+# Stop the instance Android restarted mid-update, which can come up non-occluding,
 # #1101), and write back a key helper the force stop took off the list. Through stdin: Windows PowerShell 5.1
 # drops the inner double quotes from a native argument.
 's=$(settings get secure enabled_accessibility_services); a=$(settings get secure accessibility_enabled); am force-stop com.gathin.tvhome; case "$s" in *com.gathin.tvhome*) settings put secure enabled_accessibility_services ""; settings put secure enabled_accessibility_services "$s"; settings put secure accessibility_enabled "$a" ;; esac' |
     & $py -I ..\tools\tv.py --batch | Out-Null
-# Start the launcher on its own, before Home or the stock launcher is touched (see build-and-install.sh, #239):
+# Start the launcher on its own, before Home or the stock launcher is touched:
 # Home moves to it only in the batch below, after this start check passed, so a launcher that does not
 # start is never left as Home (#3187). Android 9 only accepts a component for set-home-activity.
 # in the batch a failed start only prints an Error line and the stock launcher would be disabled anyway.
@@ -133,7 +133,7 @@ if ($LASTEXITCODE -ne 0 -or $start -notmatch 'Status: ok' -or $start -match '(?m
 # Home check, which rolls back when Home is not ours.
 if ($LASTEXITCODE -ne 0) { Write-Warning "tv.py --batch failed (exit code $LASTEXITCODE); checking where Home ended up" }
 
-# set-home-activity on its own, so its result is read (build-and-install.sh does the same): our
+# set-home-activity on its own, so its result is read: our
 # launcher is a HOME candidate whenever it is installed, so the chooser check below cannot tell a
 # switch that took from one that did not on its own (#4068). It prints "Success" when the preference
 # took; anything else means it did not.
@@ -149,7 +149,7 @@ function Get-HomeNow {
     "$line".Trim()
 }
 # Put the stock launcher back and check that it took. A TV whose new Home does not start can only be
-# rescued over ADB, so the commands also go into a local file (build-and-install.sh does the same).
+# rescued over ADB, so the commands also go into a local file.
 function Undo-Handover {
     if ($StockLauncher -eq 'none') {
         Write-Warning 'Home is not the new launcher, and no stock launcher was disabled; nothing to roll back.'
@@ -166,9 +166,9 @@ function Undo-Handover {
     $back = Get-HomeNow
     if ($enableExit -eq 0 -and $setHomeExit -eq 0 -and $back -like "$StockLauncher/*") { Write-Warning "$StockLauncher owns Home again."; return $true }
     $homeDir = if ($env:USERPROFILE) { $env:USERPROFILE } elseif ($env:HOME) { $env:HOME } else { (Get-Location).Path }
-    $rec = Join-Path $homeDir ("cleanyourtv-handover-" + ($TvHost -replace '[^A-Za-z0-9._-]', '_') + '.txt')
+    $rec = Join-Path $homeDir ("solo-leveling-handover-" + ($TvHost -replace '[^A-Za-z0-9._-]', '_') + '.txt')
     $lines = @(
-        "# cleanyourtv: the launcher handover on $TvHost did not finish. From the repo root:",
+        "# Solo Leveling: the launcher handover on $TvHost did not finish. From the repo root:",
         "tools\venv\Scripts\python.exe tools\tv.py 'pm enable --user 0 $StockLauncher'   # with `$env:TV_HOST='$TvHost'",
         "tools\venv\Scripts\python.exe tools\tv.py 'cmd package set-home-activity --user 0 `$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME $StockLauncher | tail -n 1)'",
         "# then check: tools\venv\Scripts\python.exe tools\tv.py '$homeQuery'"
@@ -179,7 +179,7 @@ function Undo-Handover {
     else { Write-Warning "Re-run once the TV answers: pm enable --user 0 $StockLauncher, then set its Home activity." }
     return $false
 }
-# Order matters, see build-and-install.sh: start the new launcher, disable the stock one, set the
+# Order matters: start the new launcher, disable the stock one, set the
 # preference last, then check where Home ended up and put the stock launcher back if it is not ours.
 $homeNow = Get-HomeNow
 # A second launcher (e.g. Projectivy) can keep claiming Home, so resolve-activity answers with the
@@ -218,8 +218,8 @@ if ($HomeKeyService) { Enable-Service 'HomeKeyService' }
 # The grant follows the switch on every install: pm install -r keeps a grant, so a run without the switch takes it
 # back. WRITE_SECURE_SETTINGS opens every secure and global setting, not only the accessibility list.
 # tv.py does not hand back the TV shell's exit status, so each side prints its marker only once the TV shows the
-# state it wants, and the install stops when the marker is missing (see build-and-install.sh). The steps are the
-# same text as there, which tests/test_launcher_secure_ack.py checks.
+# state it wants, and the install stops when the marker is missing. The steps are the
+# This keeps the TV shell's exit status explicit before each installation step continues.
 $secure = 'android.permission.WRITE_SECURE_SETTINGS'
 $read = 's=$(dumpsys package com.gathin.tvhome) && case "$s" in *"DUMP TIMEOUT"*) ;; *"' + $secure + ': granted=true"*)'
 if ($RestoreKeyServices) {

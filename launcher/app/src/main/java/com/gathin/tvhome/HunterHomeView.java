@@ -128,7 +128,7 @@ final class HunterHomeView extends View {
                 Drawable icon = pm.getApplicationIcon(pkg);
                 pinnedApps.add(new App(label == null ? pkg : label.toString(), pkg, null, icon, launch));
             } catch (PackageManager.NameNotFoundException ignored) {
-                // A favourite that is not installed is skipped, as in CleanYourTV's normal tile list.
+                // A favourite that is not installed is skipped, as in the launcher's normal tile list.
             }
         }
     }

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" role="img" aria-labelledby="title desc">
+  <title id="title">Solo Leveling TV Launcher</title>
+  <desc id="desc">Interfaz oscura con foco cian y el mensaje Sistema del Jugador.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#080b18"/>
+      <stop offset="1" stop-color="#101a35"/>
+    </linearGradient>
+    <linearGradient id="line" x2="1">
+      <stop stop-color="#5b66a7"/>
+      <stop offset=".55" stop-color="#54e7ff"/>
+      <stop offset="1" stop-color="#8678ff"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1200" height="340" rx="22" fill="url(#bg)"/>
+  <path d="M26 66V26h40M1134 26h40v40M26 274v40h40m1068 0h40v-40" fill="none" stroke="#6874b4" stroke-width="2" opacity=".75"/>
+  <path d="M600 0v60m0 220v60M0 170h90m1020 0h90" stroke="#32416c" opacity=".55"/>
+  <path d="M600 67 690 170 600 273 510 170Z" fill="#15233e" fill-opacity=".55" stroke="url(#line)" stroke-width="2" filter="url(#glow)"/>
+  <path d="m600 96 64 74-64 74-64-74Z" fill="none" stroke="#61e9ff" stroke-opacity=".55"/>
+  <circle cx="600" cy="170" r="10" fill="#7ef4ff" filter="url(#glow)"/>
+  <text x="110" y="117" fill="#9befff" font-family="Segoe UI, Arial, sans-serif" font-size="18" letter-spacing="7">SISTEMA DEL JUGADOR</text>
+  <text x="110" y="184" fill="#f2f4ff" font-family="Segoe UI, Arial, sans-serif" font-size="43" font-weight="700" letter-spacing="3">SOLO LEVELING</text>
+  <text x="112" y="222" fill="#aeb8d5" font-family="Segoe UI, Arial, sans-serif" font-size="19" letter-spacing="3">TV LAUNCHER · GLASS EDITION</text>
+  <g transform="translate(824 86)">
+    <path d="M0 0h235l18 18v131H0Z" fill="#15223f" fill-opacity=".78" stroke="#4baed1" stroke-opacity=".75"/>
+    <text x="22" y="38" fill="#9deeff" font-family="Segoe UI, Arial, sans-serif" font-size="13" letter-spacing="4">RANGO ACTUAL</text>
+    <text x="22" y="78" fill="#e8f6ff" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="2">S · CAZADOR</text>
+    <path d="M22 103h185" stroke="#3ddbf4" stroke-opacity=".65"/>
+    <text x="22" y="128" fill="#92a3c8" font-family="Segoe UI, Arial, sans-serif" font-size="12" letter-spacing="3">INICIO PARA GOOGLE TV</text>
+  </g>
+  <text x="1088" y="302" fill="#68789f" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="end" letter-spacing="3">7SEVENTTV</text>
+</svg>

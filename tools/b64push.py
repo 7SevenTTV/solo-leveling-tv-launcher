@@ -60,13 +60,11 @@ def main():
     except (AttributeError, ValueError):
         pass
     args = sys.argv[1:]
-    # -h/--help is a reader asking for this note, not an argument the run cannot use: tv.py, check.py,
-    # theme_restart.py, blocky_wallpapers.py and scenes_wallpapers.py answer it at 0 with the note on
-    # stdout. This one answered it with the two-line usage on stderr and 2, the status its own
+    # -h/--help is a reader asking for this note, not an argument the run cannot use. This one
+    # answered it with the two-line usage on stderr and 2, the status its own
     # docstring gives to "the arguments were refused", so `tools/b64push.py --help | less` showed
     # nothing and the md5sum and rename fallback the note explains were never printed by the command
-    # that asks for the note. (adb-closed.py answers 2 as well; tests/test_adb_closed_address_words.py
-    # pins that, since its help is read before the address is judged.)
+    # that asks for the note.
     if args[:1] in (["-h"], ["--help"]):
         print((__doc__ or "").strip())
         return 0

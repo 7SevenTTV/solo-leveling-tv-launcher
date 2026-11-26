@@ -143,8 +143,8 @@ except ImportError as e:
                   if os.path.isfile(p)), None)
     # Once only, marked in the environment: a venv that lacks adb_shell as well gets the message below
     # rather than another run of itself.
-    if _venv and not os.environ.get("CLEANYOURTV_TV_PY_VENV"):
-        os.environ["CLEANYOURTV_TV_PY_VENV"] = "1"
+    if _venv and not os.environ.get("SOLOLEVELING_TV_PY_VENV"):
+        os.environ["SOLOLEVELING_TV_PY_VENV"] = "1"
         _args = [_venv, "-I", os.path.abspath(__file__), *sys.argv[1:]]
         if os.name == "nt":
             # No exec on Windows: os.execv starts a second process, and the shell takes its prompt back.
@@ -384,7 +384,7 @@ def connect_error(e):
             "debugging screen shows) and run `adb tcpip 5555`")
     reboot = ("Port 5555 usually closes at the next reboot; `adb connect` and `adb tcpip 5555` open it "
               "again, with no new pairing.")
-    see = "See docs/TROUBLESHOOTING.md#connecting."
+    see = "See docs/TROUBLESHOOTING.md#adb-no-detecta-el-televisor."
     if isinstance(e, InvalidCommandError) and "STLS" in str(e):
         # Android 11+ answers the handshake on its Wireless debugging port with STLS, a request for TLS.
         # adb_shell 0.4.4 (tools/requirements.txt) has no TLS, so no TV_HOST or TV_PORT gets past it - but
@@ -412,20 +412,6 @@ def connect_error(e):
     # carry the file's name, which no socket error does: they keep the traceback, which names the file. A
     # connection reset or broken in the handshake keeps its traceback too, as the port was reached.
     if isinstance(e, OSError) and e.filename is None and not isinstance(e, ConnectionError):
-        # macOS Local Network privacy denies a process the local subnet and the kernel reports that as
-        # EHOSTUNREACH, the same errno as a TV that is switched off, so "is the TV on?" sends people
-        # rebuilding a network that was never broken. The permission belongs to the app that runs this
-        # script (Terminal, iTerm2, VS Code), not to python or adb: switching ADB client does not avoid it,
-        # and a denial sticks once it happens. ARP and mDNS keep answering while it is denied, so the TV
-        # stays discoverable and only unicast fails, which is what makes it read as a network fault. The
-        # default gateway kept answering throughout, so it is the one address that tells the two apart.
-        if sys.platform == "darwin" and e.errno == errno.EHOSTUNREACH:
-            return (f"could not reach {target} ({e}). Is the TV on and on this network?\n"
-                    f"On macOS this is also what Local Network privacy looks like. Allow the app that runs "
-                    f"tv.py (Terminal, iTerm2, VS Code) under System Settings > Privacy & Security > Local "
-                    f"Network, then quit and reopen it; granting it to python or adb does nothing. To tell "
-                    f"the two apart, try the default gateway: if it answers while every other address on "
-                    f"the subnet gives this error, it is the permission and not the TV. {see}")
         return f"could not reach {target} ({e}). Is the TV on and on this network? {see}"
     return None
 
@@ -463,7 +449,7 @@ def lost_connection(e, command, position=None):
 # screencap writes the PNG on the TV and we pull the file afterwards: adb_shell's shell() decodes
 # what comes back as text, which corrupts an image, and `exec-out screencap -p` returns a broken
 # PNG on some MediaTek sets (docs/TROUBLESHOOTING.md). /data/local/tmp is writable from shell.
-SHOT_REMOTE = "/data/local/tmp/cleanyourtv-shot.png"
+SHOT_REMOTE = "/data/local/tmp/solo-leveling-tv-shot.png"
 PNG = b"\x89PNG\r\n\x1a\n"
 # The last 8 bytes of every PNG: the IEND chunk's type and CRC. `screencap -p` writes one, so a file
 # that starts with the signature and does not end with this is a picture the pull stopped in the middle

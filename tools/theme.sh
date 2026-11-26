@@ -197,11 +197,7 @@ case "$(theme_json_kind "$THEME/config.json")" in
   *) echo "$THEME/config.json is not valid JSON, so there is no theme to push (themes/README.md says what the" \
     "file holds). Nothing was sent to the TV." >&2; exit 2 ;;
 esac
-# The launcher's other limit on the same file: Config.read() answers "no overlay" for a config.json over 64 KB
-# (`file.length() > 64 * 1024`), so a larger one replaces the theme the set had with the built-in config, the
-# same way an array does - and the push would still end "is on the TV". tools/manage.py set and
-# tools/race_calendar.py refuse to write one that would cross it; this is the one of the three that pushes a
-# file somebody wrote by hand. `wc -c` with LC_ALL=C is the byte count that check takes.
+# Config.read() ignores a config.json larger than 64 KB; refuse it before sending any part of the theme.
 CONFIG_BYTES=$(wc -c < "$THEME/config.json" | tr -d '[:space:]')
 if [ "$CONFIG_BYTES" -gt 65536 ]; then
   echo "$THEME/config.json is $CONFIG_BYTES bytes, and the launcher ignores a config.json larger than 64 KB" \
