@@ -218,6 +218,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final Map<String, String> appLabels, appBanners;
     /** Every app tile is its icon on a card tinted from that icon, never its banner (config.xml, uniform_tiles). */
     private final boolean uniformTiles;
+    private final boolean hunterTheme;
+    private final int tileOpacity;
     /** Packages drawn from their icon and name even when they have a banner (config.xml icon_tiles). */
     private final Set<String> iconTiles;
     private final List<Entry> items = new ArrayList<>();
@@ -248,6 +250,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.appLabels = cfg.appLabels;
         this.appBanners = cfg.appBanners;
         this.uniformTiles = cfg.uniformTiles;
+        this.hunterTheme = cfg.hunterTheme;
+        this.tileOpacity = cfg.tileOpacity;
         // Tiles keep their identity across reload(), so a focused tile stays on its app instead of
         // its view being rebound to whatever app now sits in that slot.
         setHasStableIds(true);
@@ -493,7 +497,22 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.card.setBackground(e.banner != null && e.banner.getOpacity() == PixelFormat.OPAQUE ? null : h.cardBackground);
         if (uniformTiles && e.banner == null) {
             if (e.backdrop == null) e.backdrop = backdrop(e.icon, ambientColorAt(position));
-            h.card.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, e.backdrop));
+            int[] colors = e.backdrop;
+            if (hunterTheme) {
+                colors = new int[e.backdrop.length];
+                int alpha = Math.round(255f * tileOpacity / 100f);
+                for (int i = 0; i < colors.length; i++) {
+                    int color = e.backdrop[i];
+                    colors[i] = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
+                }
+            }
+            GradientDrawable tile = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors);
+            if (hunterTheme) {
+                float density = ctx.getResources().getDisplayMetrics().density;
+                tile.setCornerRadius(5f * density);
+                tile.setStroke(Math.max(1, Math.round(density)), 0xB35CCEFF);
+            }
+            h.card.setBackground(tile);
         }
         if (e.banner != null) {
             h.icon.setImageDrawable(null);

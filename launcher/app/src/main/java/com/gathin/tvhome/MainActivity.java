@@ -265,6 +265,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean singleRow;
     /** The highlight springs past its target (config.xml, focus_overshoot); false goes straight there. */
     private boolean focusOvershoot;
+    /** Community Solo Leveling look: fixed cyan focus rim over translucent angular cards. */
+    private boolean hunterTheme;
+    private HunterHomeView hunterHomeView;
     /** Festive skin from the theme (see Festival); applied while it is active today. */
     private Festival festival = Festival.NONE;
     private boolean festive;
@@ -519,6 +522,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky.setIntensity(cfg.skyIntensity);
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
+        hunterTheme = cfg.hunterTheme;
+        if (hunterTheme) glass.setAccent(0xFF65DFFF);
         if (festive) glass.setAccent(festival.accentColor());
         ambient = findViewById(R.id.ambient);
         // The glow is one bitmap, so its alpha can be applied while drawing it. Otherwise every frame of
@@ -983,10 +988,34 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
                     .build(), vpnCallback);
         }
+        if (hunterTheme) attachHunterHome(cfg);
         // Not after recreate(): the launch intent survives it and would open the settings again.
         if (savedInstanceState == null && !openLauncherSettingsIfAsked(getIntent()) && !openLibraryIfAsked(getIntent())) {
             openInputsIfAsked(getIntent());
         }
+    }
+
+    /** Replaces only the visible Home layer; the original view tree and its action handlers stay attached. */
+    private void attachHunterHome(Config cfg) {
+        hunterHomeView = new HunterHomeView(this, cfg.dockApps, cfg.tileOpacity, new HunterHomeView.Actions() {
+            @Override public void openInputs() { btnInputs.performClick(); }
+            @Override public void openSettings() { findViewById(R.id.btnSettings).performClick(); }
+            @Override public void openWifi() { btnWifi.performClick(); }
+        });
+        root.addView(hunterHomeView, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        hideLegacyHome();
+        hunterHomeView.requestFocus();
+    }
+
+    private void hideLegacyHome() {
+        View wallpaper = root.getChildCount() > 0 && root.getChildAt(0) instanceof ImageView ? root.getChildAt(0) : null;
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View child = root.getChildAt(i);
+            if (child != wallpaper && child != hunterHomeView) child.setAlpha(0f);
+        }
+        View legacyHero = findViewById(R.id.hero);
+        if (legacyHero != null) legacyHero.setVisibility(View.GONE);
     }
 
     /**
@@ -1073,6 +1102,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (openLibraryIfAsked(intent)) return;
         if (openInputsIfAsked(intent)) return;
         if (intent == null || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
+        if (hunterHomeView != null) {
+            hunterHomeView.onHome();
+            return;
+        }
         if (gameDay != null && !stopped) gameDay.read();
         grid.scrollToPosition(0);
         lastFocused = 0;
@@ -1155,6 +1188,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (gameDay != null) gameDay.start();
         sky.update();
         wallpaperPlayer.start();
+        if (hunterHomeView != null) {
+            hunterHomeView.requestFocus();
+            root.postDelayed(this::hideLegacyHome, 350);
+        }
         handler.postDelayed(minuteTick, MINUTE_MS);
         if (festive && lamp != null) {
             lamp.start();
@@ -1385,6 +1422,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
+            if (hunterHomeView != null && openPopup == null) {
+                hunterHomeView.requestFocus();
+                hunterHomeView.invalidate();
+            }
             startPendingSettingsReorder();
             if (libraryFocusPending && appLibrary == null) focusLibrary();
             showCardPrompt();
@@ -1463,6 +1504,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (resumed && event.getKeyCode() >= 1000 && RemoteKeys.handle(this, event, homeAppKeys.get(event.getKeyCode()),
                 homeHoldAppKeys.get(event.getKeyCode()))) return true;
         if (handleSettingsKey(event)) return true;
+        // The custom Solo Leveling surface owns the D-pad while Home is shown; the legacy grid must not
+        // consume an OK press or regain focus behind the overlay.
+        if (hunterHomeView != null && openPopup == null && hunterHomeView.handleRemoteKey(event)) return true;
         if (holdOk(event)) return true;
         if (tileMenuEnabled && !reordering && openPopup == null && cardPrompt == null
                 && event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
@@ -1870,7 +1914,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Cinematic shelf: the highlight glows in the dock app's colour, plain white in the grid (and on the dock with
         // cinematic_white_focus). app_glow: every tile. In a single row every tile is the dock's kind.
         boolean coloured = (appGlow || cinematic && !cinematicWhiteFocus && (singleRow || position < COLUMNS)) && !festive;
-        int accent = coloured ? adapter.ambientColorAt(position) : 0;
+        int accent = hunterTheme ? 0xFF65DFFF : coloured ? adapter.ambientColorAt(position) : 0;
         if ((cinematic || appGlow) && !festive && accent != glassAccent) {
             glassAccent = accent;
             glass.setAccent(accent);

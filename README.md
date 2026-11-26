@@ -32,6 +32,10 @@
 cleanyourtv.com, are not run by this project ([#1004](https://github.com/Gathin23/cleanyourtv/issues/1004)).
 CleanYourTV publishes no app in any app store, and clean-your-tv.net is not ours either.
 
+## Fork comunitario: Solo Leveling Glass
+
+Este fork añade una interfaz de cazador, tarjetas translúcidas y foco cian para Google TV. La [guía en español para Windows](themes/solo-leveling-glass/README.md) explica cómo compilar el launcher, conectar con Android Platform-Tools e instalar el tema. No incluye ilustraciones originales de Solo Leveling; añade solo fondos que tengas permiso para redistribuir. La captura del televisor en la guía se tomó con el fondo apagado.
+
 [How it works](#how-it-works) · [Quick start](#quick-start) · [What you get](#what-you-get) ·
 [Supported TVs](#supported-tvs) · [Doing it by hand](#doing-it-by-hand) · [The launcher](#the-launcher) ·
 [Restoring](#restoring-your-tv) · [Firmware updates](#after-a-firmware-update) ·
@@ -284,7 +288,7 @@ set is in [Troubleshooting](docs/TROUBLESHOOTING.md).
 |---|---|
 | **Configure** | Dock order, hidden apps, Live TV app, 4 to 7 tiles per row, reduced motion. All in [`config.xml`](launcher/app/src/main/res/values/config.xml) |
 | **Settings on the TV** | Hold OK on Settings for launcher settings. Optional `launcher_settings_button` makes a normal click open them directly; TV settings remain on the settings page and their app tile. |
-| **Themes** | Background, wallpaper and layout from a `config.json` pushed over Wi-Fi, no rebuild. Thirty-three ship in [`themes/`](themes/), the built-in `default/` included |
+| **Themes** | Background, wallpaper and layout from a `config.json` pushed over Wi-Fi, no rebuild. Thirty-four ship in [`themes/`](themes/), the built-in `default/` included |
 | **31 languages** | Follows the TV's language, with a fully mirrored right-to-left layout for Hebrew |
 | **App library** | Optional: browse every installed app and add or remove Home shortcuts. See [the app library guide](docs/app-library.md) |
 | **Tile menu** | On by default (`tile_menu`): hold OK on a tile for Move and App info, plus Remove from Home when the app library is on. Off, holding OK opens App info |
